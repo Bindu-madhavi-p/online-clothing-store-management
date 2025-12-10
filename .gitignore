@@ -1,0 +1,13 @@
+.DS_Store
+/node_modules/
+
+# React Router
+/.react-router/
+/build/
+
+
+# bun
+bun.lockb
+
+# prisma enums
+/app/utils/prisma-enums.ts

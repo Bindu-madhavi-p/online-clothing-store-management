@@ -1,0 +1,331 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+generator enums {
+  provider = "tsx ./prisma/enum-generator.ts"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+model Admin {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+
+  firstName String
+  lastName  String
+  dob       DateTime
+  phoneNo   String
+  street    String
+  city      String
+  state     String
+  zipcode   String
+
+  role UserRole @default(ADMIN)
+
+  password String
+  email    String @unique
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("admin")
+}
+
+model Manager {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+
+  firstName String
+  lastName  String
+  dob       DateTime
+  phoneNo   String
+  street    String
+  city      String
+  state     String
+  zipcode   String
+
+  role UserRole @default(MANAGER)
+
+  ssn String
+
+  password String
+  email    String @unique
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("manager")
+}
+
+model Customer {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  firstName String
+  lastName  String
+  dob       DateTime
+  phoneNo   String
+  street    String
+  city      String
+  state     String
+  zipcode   String
+
+  email    String @unique
+  password String
+
+  role UserRole @default(CUSTOMER)
+
+  orders   Order[]
+  payments Payment[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("user")
+}
+
+model DeliveryBoy {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  firstName String
+  lastName  String
+  dob       DateTime
+  phoneNo   String
+  street    String
+  city      String
+  state     String
+  zipcode   String
+
+  email    String @unique
+  password String
+
+  ssn String
+
+  role UserRole @default(DELIVERY_BOY)
+
+  hasResetPassword Boolean @default(false)
+
+  deliveries Order[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("delivery_boy")
+}
+
+model Category {
+  id   String @id @default(auto()) @map("_id") @db.ObjectId
+  name String @unique
+
+  products Product[]
+
+  @@map("category")
+}
+
+model Product {
+  id          String    @id @default(auto()) @map("_id") @db.ObjectId
+  name        String
+  description String
+  image       String
+  type        ClothType
+
+  variants ProductVariant[]
+
+  category   Category? @relation(fields: [categoryId], references: [id])
+  categoryId String?   @db.ObjectId
+
+  @@map("product")
+}
+
+model ProductVariant {
+  id             String         @id @default(auto()) @map("_id") @db.ObjectId
+  size           Size
+  color          Color
+  price          Float
+  quantity       Int
+  guarantee      Int            @default(1)
+  targetAudience TargetAudience @map("target_audience")
+
+  order   Order?  @relation(fields: [orderId], references: [id])
+  orderId String? @db.ObjectId
+
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  productId String  @db.ObjectId
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("variant")
+}
+
+model Order {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+
+  status     OrderStatus @default(PENDING)
+  type       OrderType   @default(PICKUP)
+  payment    Payment?
+  pickupTime DateTime?
+  street     String?
+  apt        String?
+  city       String?
+  state      String?
+  zipcode    String?
+
+  price Float @default(0.0)
+
+  returnStatus    ReturnStatus?
+  returnMethod    ReturnMethod?
+  returnReason    String?
+  returnRequestAt DateTime?
+
+  orderItems Json[]
+
+  productVariants ProductVariant[]
+
+  startTime      DateTime?
+  endTime        DateTime?
+  deliveryStatus DeliveryStatus @default(PENDING)
+  notes          String?
+
+  deliveryPerson   DeliveryBoy? @relation(fields: [deliveryPersonId], references: [id])
+  deliveryPersonId String?      @db.ObjectId
+
+  user   Customer @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  userId String   @db.ObjectId
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("order")
+}
+
+model Payment {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+
+  amount         Float
+  paymentMethod  PaymentMethod
+  cardHolderName String
+  cardExpiryDate DateTime
+  cardNumber     String
+  cardCVV        String
+
+  order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  orderId String @unique @db.ObjectId
+
+  user   Customer @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  userId String   @db.ObjectId
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("payment")
+}
+
+enum TargetAudience {
+  MEN
+  WOMEN
+  KIDS
+  UNISEX
+}
+
+enum ClothType {
+  COTTON
+  DENIM
+  POLYESTER
+  SILK
+  WOOL
+  LINEN
+  LEATHER
+  SATIN
+  VELVET
+  CHIFFON
+  FLANNEL
+  GABARDINE
+  JERSEY
+  LACE
+  LYCRA
+  NYLON
+  RAYON
+  SPANDEX
+  TWILL
+}
+
+enum OrderType {
+  DELIVERY
+  PICKUP
+}
+
+enum PaymentMethod {
+  CREDIT_CARD
+  DEBIT_CARD
+}
+
+enum OrderStatus {
+  PENDING
+  ACCEPTED
+  READY_FOR_PICKUP
+  ASSIGNED_TO_DELIVERY
+  REJECTED
+  CANCELLED
+  COMPLETED
+}
+
+enum DeliveryStatus {
+  PENDING
+  PICKED_UP
+  IN_TRANSIT
+  DELIVERED
+  REJECTED
+}
+
+enum UserRole {
+  ADMIN
+  DELIVERY_BOY
+  CUSTOMER
+  MANAGER
+}
+
+enum Size {
+  XSMALL
+  SMALL
+  MEDIUM
+  LARGE
+  XLARGE
+  XXLARGE
+  XXXLARGE
+}
+
+enum Color {
+  RED
+  BLUE
+  GREEN
+  YELLOW
+  BLACK
+  WHITE
+  ORANGE
+  PURPLE
+  PINK
+  BROWN
+  GREY
+  NAVY
+  WHEAT
+  DARK_BROWN
+  CORE_BLACK
+  EARTH
+  SILVER
+  ROYAL_BLUE
+  GRAY
+}
+
+enum ReturnMethod {
+  UPS_STORE
+  IN_STORE
+}
+
+enum ReturnStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  RECEIVED
+  REFUNDED
+  CANCELLED
+}
